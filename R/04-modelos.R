@@ -1,6 +1,5 @@
-
 regresor_constante <- function(T, d) {
-  
+
   matrix((seq_len(T))^d / factorial(d), ncol = 1, dimnames = list(NULL, "constante"))
 }
 
@@ -43,7 +42,7 @@ ajustar_modelo <- function(z, orden, lambda, constante, tendencia = FALSE, metod
   if (constante && !tendencia) {
     mu_nombre <- if (d == 0) "intercept" else "constante"
     mu <- est[mu_nombre]
-    
+
     grad <- setNames(rep(0, length(est)), names(est))
     grad[mu_nombre] <- 1 - sum(phi)
     grad[names(phi)] <- -mu
@@ -58,7 +57,6 @@ ajustar_modelo <- function(z, orden, lambda, constante, tendencia = FALSE, metod
     metodo = metodo, theta0 = theta0, g = g
   )
 }
-
 
 criterios <- function(z, ordenes, lambda, constante) {
   pmax <- max(sapply(ordenes, `[`, 1))
@@ -81,7 +79,6 @@ criterios <- function(z, ordenes, lambda, constante) {
   out$dSBC <- out$SBC - min(out$SBC)
   out
 }
-
 
 suma_cuadrados <- function(par, w, p, q, media) {
   phi <- if (p > 0) par[1:p] else numeric(0)

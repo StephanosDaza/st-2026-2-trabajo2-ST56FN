@@ -42,7 +42,6 @@ tabla <- function(x, digits = 4, ...) knitr::kable(x, digits = digits, row.names
 fig <- function(r, que) knitr::include_graphics(file.path("..", "figs", sprintf("serie%d-%s.png", r$config$id, que)), error = FALSE)
 nombre_modelo <- function(o) sprintf("ARIMA(%d,%d,%d)", o[1], o[2], o[3])
 
-# Polinomio del curso en B con los signos ya traducidos
 polinomio <- function(coefs, letra) {
   if (!length(coefs)) return("")
   partes <- sapply(seq_along(coefs), function(i) {
@@ -64,15 +63,14 @@ ecuacion <- function(m) {
   sprintf("$$%s = %s, \\qquad \\hat\\sigma^2_a = %s$$", izq, der, f(m$sigma2, 5))
 }
 
-# Las pruebas se escriben siempre con los seis elementos que pide el enunciado
 prueba <- function(hip, estad, region, obs, decision, lectura) {
   cat("\n",
-      "1. **Hipótesis.** ", hip, "\n",
-      "2. **Estadístico y distribución bajo $H_0$.** ", estad, "\n",
-      "3. **Región de rechazo al 5 %.** ", region, "\n",
-      "4. **Valor observado.** ", obs, "\n",
-      "5. **Decisión.** ", decision, "\n",
-      "6. **Lectura.** ", lectura, "\n\n", sep = "")
+      "1. Hipótesis: ", hip, "\n",
+      "2. Estadístico y distribución bajo $H_0$: ", estad, "\n",
+      "3. Región de rechazo al 5 %: ", region, "\n",
+      "4. Valor observado: ", obs, "\n",
+      "5. Resultado: ", decision, "\n",
+      "6. Interpretación: ", lectura, "\n\n", sep = "")
 }
 
 tipo_adf <- c(none = "sin constante", drift = "con constante", trend = "con constante y tendencia")
@@ -97,7 +95,7 @@ prueba_adf <- function(a, sobre, lectura_rechazo, lectura_no) {
 }
 ```
 
-# Introducción y reproducción
+# Introducción
 
 Se modelan tres series simuladas de la Cooperativa Financiera San Telmo con la metodología de Box y Jenkins, desde la escala hasta la validación. Para cada serie se decide la transformación, el número de diferencias, la constante y el modelo, con toda la muestra de cada archivo y sin pronósticos, que quedan por fuera del trabajo.
 
@@ -116,19 +114,19 @@ tabla(fichas[, c("nombre", "unidad", "frecuencia", "inicio", "fin", "T", "minimo
       digits = 2, col.names = c("Serie", "Unidad", "Frecuencia", "Inicio", "Fin", "T", "Mínimo", "Máximo", "Media", "Fechas regulares"))
 ```
 
-## Qué mide cada serie y qué rasgo pesa en la decisión
+## Contexto de cada serie
 
-**Serie 1.** Cuenta las solicitudes de crédito que entran por la aplicación en cada semana. La gerencia contrata analistas que resuelven hasta 55 por semana, en bloques de cuatro semanas pedidos con dos de anticipación, así que lo que pesa es el **nivel** de las próximas semanas y su **crecimiento por semana**: un error de 55 solicitudes es un analista de más o de menos.
+Serie 1. Cuenta las solicitudes de crédito que entran por la aplicación en cada semana. La gerencia contrata analistas que resuelven hasta 55 por semana, en bloques de cuatro semanas pedidos con dos de anticipación, así que lo que pesa es el nivel de las próximas semanas y su crecimiento por semana: un error de 55 solicitudes es un analista de más o de menos.
 
-**Serie 2.** Mide los asociados activos en miles al cierre del mes. La licencia cubre 200 mil y un bloque nuevo se pide con tres meses de anticipación, de modo que pesa el **crecimiento por mes**: con la serie en `r f(tail(s2$datos$valor, 1), 2)` mil en junio de 2026, lo que importa es a qué ritmo se acerca al tope y si ese ritmo se mantiene.
+Serie 2. Mide los asociados activos en miles al cierre del mes. La licencia cubre 200 mil y un bloque nuevo se pide con tres meses de anticipación, de modo que pesa el crecimiento por mes: con la serie en `r f(tail(s2$datos$valor, 1), 2)` mil en junio de 2026, lo que importa es a qué ritmo se acerca al tope y si ese ritmo se mantiene.
 
-**Serie 3.** Es la tasa efectiva anual promedio del mercado para CDT a 90 días. El comité fija la tasa propia cada mes y medio punto por debajo del mercado ya cuesta depósitos, así que pesa la **persistencia de los choques**: si una subida del mercado se queda o se devuelve.
+Serie 3. Es la tasa efectiva anual promedio del mercado para CDT a 90 días. El comité fija la tasa propia cada mes y medio punto por debajo del mercado ya cuesta depósitos, así que pesa la persistencia de los choques: si una subida del mercado se queda o se devuelve.
 
 # Escala y estabilización de la varianza
 
 En cada serie se grafica el nivel y, en escala logarítmica en los dos ejes, la desviación estándar de la primera diferencia contra la media del nivel en bloques consecutivos de igual tamaño. Si $\sigma_t \propto \mu_t^{\beta}$, la transformación que estabiliza es $\lambda = 1 - \beta$.
 
-Se usa la desviación de la **diferencia** y no la de la serie porque, dentro de un bloque, una serie con tendencia tiene desviación grande aunque sus choques sean pequeños: la subida misma aleja las observaciones de la media del bloque. La primera diferencia quita ese efecto del nivel y deja la variabilidad de los cambios, que es la que la transformación debe estabilizar. Los bloques arrancan desde el final de la serie, así que las observaciones sobrantes se descartan al inicio.
+Se usa la desviación de la diferencia y no la de la serie porque, dentro de un bloque, una serie con tendencia tiene desviación grande aunque sus choques sean pequeños: la subida misma aleja las observaciones de la media del bloque. La primera diferencia quita ese efecto del nivel y deja la variabilidad de los cambios, que es la que la transformación debe estabilizar. Los bloques arrancan desde el final de la serie, así que las observaciones sobrantes se descartan al inicio.
 
 El perfil de Box y Cox se calcula sobre la serie completa con `perfil_lambda()`, que maximiza
 $$\ell(\lambda) = -\frac{n}{2}\left[\ln\left(2\pi\hat\sigma^2(\lambda)\right) + 1\right] + (\lambda - 1)\sum_{t} \ln Z_t ,$$
@@ -154,17 +152,17 @@ lectura_perfil <- function(r, modelo) {
 }
 ```
 
-## Serie 1: solicitudes por semana
+## Serie 1: solicitudes semanales
 
 ```{r}
 #| label: s1-tiempo
-#| fig-cap: "Solicitudes de crédito por semana recibidas en la aplicación, febrero de 2023 a junio de 2026."
+#| fig-cap: "Solicitudes de crédito por semana recibidas en la aplicación, febrero de 2023 a junio de 2026, T = 176."
 fig(s1, "tiempo")
 ```
 
 ```{r}
 #| label: s1-disp
-#| fig-cap: "Desviación estándar de la primera diferencia contra la media del nivel, bloques de 8 semanas, ejes logarítmicos."
+#| fig-cap: "Desviación estándar de la primera diferencia contra la media del nivel, 22 bloques de 8 semanas (n = 176), ejes logarítmicos."
 fig(s1, "dispersion")
 ```
 
@@ -176,25 +174,27 @@ tabla_bloques(s1)
 
 ```{r}
 #| label: s1-perfil
-#| fig-cap: "Perfil de log-verosimilitud de λ con jacobiano, serie 1."
+#| fig-cap: "Perfil de log-verosimilitud de λ con jacobiano, serie 1, n = 175 diferencias."
 fig(s1, "perfil-lambda")
 ```
 
-`r lectura_perfil(s1, "una caminata aleatoria con deriva para $g(Z_t)$, es decir, $\\nabla g(Z_t) = \\mu + a_t$")` Se usa ese modelo porque la serie sube de forma sostenida y su primera diferencia tiene media positiva; con él la verosimilitud tiene forma cerrada y no depende de órdenes ARMA que todavía no se han identificado. Al agregar un AR(1) al modelo auxiliar el máximo apenas se mueve. **Se elige $\lambda = 0{,}5$**, la raíz cuadrada: está dentro del intervalo, prácticamente en el máximo, y coincide con la lectura del gráfico de dispersión. El intervalo excluye tanto el logaritmo como la escala original.
+`r lectura_perfil(s1, "una caminata aleatoria con deriva para $g(Z_t)$, es decir, $\\nabla g(Z_t) = \\mu + a_t$")` Se usa ese modelo porque la serie sube de forma sostenida y su primera diferencia tiene media positiva; con él la verosimilitud tiene forma cerrada y no depende de órdenes ARMA que todavía no se han identificado. Al agregar un AR(1) al modelo auxiliar el máximo apenas se mueve. Se toma $\lambda = 0{,}5$, la raíz cuadrada: está dentro del intervalo, prácticamente en el máximo, y coincide con la lectura del gráfico de dispersión. El intervalo excluye tanto el logaritmo como la escala original.
 
-**Qué representan.** $g(Z_t) = 2(\sqrt{Z_t} - 1)$ es la raíz de las solicitudes, reescalada. Su primera diferencia es $\nabla g(Z_t) = 2(\sqrt{Z_t} - \sqrt{Z_{t-1}}) \approx (Z_t - Z_{t-1})/\sqrt{Z_{t-1}}$: el cambio semanal de solicitudes dividido por la raíz del nivel. Una diferencia de 0,32, la media observada, equivale a unas `r f(0.32 * sqrt(1400), 1)` solicitudes más por semana cuando el nivel está en 1.400 y a unas `r f(0.32 * sqrt(400), 1)` cuando está en 400. A diferencia de $100\nabla\ln Z_t$, que aproximaría el crecimiento porcentual semanal, aquí el cambio se mide en una escala intermedia entre conteos y porcentajes.
+### Interpretación de $g(Z_t)$ y de su diferencia
+
+$g(Z_t) = 2(\sqrt{Z_t} - 1)$ es la raíz de las solicitudes, reescalada. Su primera diferencia es $\nabla g(Z_t) = 2(\sqrt{Z_t} - \sqrt{Z_{t-1}}) \approx (Z_t - Z_{t-1})/\sqrt{Z_{t-1}}$: el cambio semanal de solicitudes dividido por la raíz del nivel. Una diferencia de 0,32, la media observada, equivale a unas `r f(0.32 * sqrt(1400), 1)` solicitudes más por semana cuando el nivel está en 1.400 y a unas `r f(0.32 * sqrt(400), 1)` cuando está en 400. A diferencia de $100\nabla\ln Z_t$, que aproximaría el crecimiento porcentual semanal, aquí el cambio se mide en una escala intermedia entre conteos y porcentajes.
 
 ## Serie 2: asociados activos
 
 ```{r}
 #| label: s2-tiempo
-#| fig-cap: "Asociados activos al cierre de cada mes, en miles, mayo de 2015 a junio de 2026."
+#| fig-cap: "Asociados activos al cierre de cada mes, en miles, mayo de 2015 a junio de 2026, T = 134."
 fig(s2, "tiempo")
 ```
 
 ```{r}
 #| label: s2-disp
-#| fig-cap: "Desviación estándar de la primera diferencia contra la media del nivel, bloques de 12 meses, ejes logarítmicos."
+#| fig-cap: "Desviación estándar de la primera diferencia contra la media del nivel, 11 bloques de 12 meses (n = 132), ejes logarítmicos."
 fig(s2, "dispersion")
 ```
 
@@ -206,25 +206,27 @@ tabla_bloques(s2)
 
 ```{r}
 #| label: s2-perfil
-#| fig-cap: "Perfil de log-verosimilitud de λ con jacobiano, serie 2."
+#| fig-cap: "Perfil de log-verosimilitud de λ con jacobiano, serie 2, n = 131."
 fig(s2, "perfil-lambda")
 ```
 
-`r lectura_perfil(s2, "un AR(1) sin constante para la segunda diferencia, $\\nabla^2 g(Z_t) = \\phi_1 \\nabla^2 g(Z_{t-1}) + a_t$")` La segunda diferencia es la que deja una serie estacionaria (sección 4) y su autocorrelación de primer orden es negativa y clara, por eso el AR(1). Con una caminata aleatoria con deriva sobre la primera diferencia el perfil es engañoso: esa diferencia es tan persistente que los residuos del modelo auxiliar no son ruido y el máximo se corre a 0,75 con un intervalo muy estrecho. **Se elige $\lambda = 1$**: está dentro del intervalo, el gráfico de dispersión no muestra dependencia del nivel y la escala original permite leer el modelo en miles de asociados, la unidad en la que se compra la licencia.
+`r lectura_perfil(s2, "un AR(1) sin constante para la segunda diferencia, $\\nabla^2 g(Z_t) = \\phi_1 \\nabla^2 g(Z_{t-1}) + a_t$")` La segunda diferencia es la que deja una serie estacionaria (sección 4) y su autocorrelación de primer orden es negativa y clara, por eso el AR(1). Con una caminata aleatoria con deriva sobre la primera diferencia el perfil es engañoso: esa diferencia es tan persistente que los residuos del modelo auxiliar no son ruido y el máximo se corre a 0,75 con un intervalo muy estrecho. Se toma $\lambda = 1$: está dentro del intervalo, el gráfico de dispersión no muestra dependencia del nivel y la escala original permite leer el modelo en miles de asociados, la unidad en la que se compra la licencia.
 
-**Qué representan.** Con $\lambda = 1$, $g(Z_t) = Z_t - 1$ es la misma serie desplazada, y $\nabla Z_t$ son los asociados ganados en el mes, en miles; la media es `r f(mean(diff(s2$datos$valor)), 3)` mil, unos `r f(1000 * mean(diff(s2$datos$valor)), 0)` asociados por mes. $\nabla^2 Z_t$ es el cambio en ese ritmo de crecimiento de un mes al siguiente.
+### Interpretación de $g(Z_t)$ y de su diferencia
+
+Con $\lambda = 1$, $g(Z_t) = Z_t - 1$ es la misma serie desplazada, y $\nabla Z_t$ son los asociados ganados en el mes, en miles; la media es `r f(mean(diff(s2$datos$valor)), 3)` mil, unos `r f(1000 * mean(diff(s2$datos$valor)), 0)` asociados por mes. $\nabla^2 Z_t$ es el cambio en ese ritmo de crecimiento de un mes al siguiente.
 
 ## Serie 3: tasa de los CDT a 90 días
 
 ```{r}
 #| label: s3-tiempo
-#| fig-cap: "Tasa efectiva anual promedio de los CDT a 90 días, diciembre de 2012 a junio de 2026."
+#| fig-cap: "Tasa efectiva anual promedio de los CDT a 90 días, diciembre de 2012 a junio de 2026, T = 163."
 fig(s3, "tiempo")
 ```
 
 ```{r}
 #| label: s3-disp
-#| fig-cap: "Desviación estándar de la primera diferencia contra la media del nivel, bloques de 12 meses, ejes logarítmicos."
+#| fig-cap: "Desviación estándar de la primera diferencia contra la media del nivel, 13 bloques de 12 meses (n = 156), ejes logarítmicos."
 fig(s3, "dispersion")
 ```
 
@@ -236,13 +238,15 @@ tabla_bloques(s3)
 
 ```{r}
 #| label: s3-perfil
-#| fig-cap: "Perfil de log-verosimilitud de λ con jacobiano, serie 3."
+#| fig-cap: "Perfil de log-verosimilitud de λ con jacobiano, serie 3, n = 162 diferencias."
 fig(s3, "perfil-lambda")
 ```
 
-`r lectura_perfil(s3, "una caminata aleatoria sin deriva, $\\nabla g(Z_t) = a_t$")` No se incluye deriva porque una tasa de interés no tiene un crecimiento sostenido y la media de la diferencia no es distinta de cero (sección 4). El perfil es casi plano: el intervalo va desde cerca de 0 hasta casi 4, lo esperable cuando el nivel cambia tan poco en términos relativos. **Se elige $\lambda = 1$**, que está dentro del intervalo y mantiene la serie en puntos porcentuales, la unidad en la que el comité fija su tasa.
+`r lectura_perfil(s3, "una caminata aleatoria sin deriva, $\\nabla g(Z_t) = a_t$")` No se incluye deriva porque una tasa de interés no tiene un crecimiento sostenido y la media de la diferencia no es distinta de cero (sección 4). El perfil es casi plano: el intervalo va desde cerca de 0 hasta casi 4, lo esperable cuando el nivel cambia tan poco en términos relativos. Se toma $\lambda = 1$, que está dentro del intervalo y mantiene la serie en puntos porcentuales, la unidad en la que el comité fija su tasa.
 
-**Qué representan.** $g(Z_t) = Z_t - 1$ es la tasa misma y $\nabla Z_t$ es el cambio mensual de la tasa del mercado en puntos porcentuales.
+### Interpretación de $g(Z_t)$ y de su diferencia
+
+$g(Z_t) = Z_t - 1$ es la tasa misma y $\nabla Z_t$ es el cambio mensual de la tasa del mercado en puntos porcentuales.
 
 Las tres series son positivas en todo su recorrido (mínimos de 96, 52,38 y 7,44), así que la familia de Box y Cox se aplica tal cual.
 
@@ -265,17 +269,19 @@ La estrategia es la misma en las tres series: tabla de varianzas y $r_1$, forma 
 tabla_dif(s1)
 ```
 
-La varianza cae de `r f(s1$tabla_dif$varianza[1], 1)` a `r f(s1$tabla_dif$varianza[2], 3)` con una diferencia y **sube** a `r f(s1$tabla_dif$varianza[3], 3)` con la segunda: la regla de la varianza mínima señala $d = 1$. El $r_1$ de $\nabla^2 g$ es `r f(s1$tabla_dif$r1[3])`, cerca del $-0{,}5$ que deja una diferencia de más sobre una serie que ya era estacionaria. La ACF de $g(Z_t)$ decae lentamente desde 0,98, la de $\nabla g(Z_t)$ se corta en pocos rezagos y la de $\nabla^2 g(Z_t)$ tiene un pico negativo en el rezago 1, la huella de la sobrediferenciación.
+La varianza cae de `r f(s1$tabla_dif$varianza[1], 1)` a `r f(s1$tabla_dif$varianza[2], 3)` con una diferencia y sube a `r f(s1$tabla_dif$varianza[3], 3)` con la segunda: la regla de la varianza mínima señala $d = 1$. El $r_1$ de $\nabla^2 g$ es `r f(s1$tabla_dif$r1[3])`, cerca del $-0{,}5$ que deja una diferencia de más sobre una serie que ya era estacionaria. La ACF de $g(Z_t)$ decae lentamente desde 0,98, la de $\nabla g(Z_t)$ se corta en pocos rezagos y la de $\nabla^2 g(Z_t)$ tiene un pico negativo en el rezago 1, la huella de la sobrediferenciación.
 
 ```{r}
-#| fig-cap: "ACF y PACF de g(Z), ∇g(Z) y ∇²g(Z), serie 1."
+#| fig-cap: "ACF y PACF de g(Z), ∇g(Z) y ∇²g(Z), serie 1 (n = 176, 175 y 174); m = 26."
 #| label: fig-dif-s1
 #| fig-subcap: ["g(Z)", "∇g(Z)", "∇²g(Z)"]
 #| layout-nrow: 3
 fig(s1, c("acf-d0", "acf-d1", "acf-d2"))
 ```
 
-**Paso 1: $g(Z_t)$.** El gráfico muestra una subida sostenida, así que la alternativa razonable es estacionariedad alrededor de una recta y la especificación lleva constante y tendencia.
+### Prueba sobre $g(Z_t)$
+
+El gráfico muestra una subida sostenida, así que la alternativa razonable es estacionariedad alrededor de una recta y la especificación lleva constante y tendencia.
 
 ```{r}
 #| results: asis
@@ -284,7 +290,9 @@ prueba_adf(s1$adf$nivel, "$g(Z_t)$",
   "Los datos son compatibles con una raíz unitaria en $g(Z_t)$; la tendencia que se ve no es una recta determinista con desviaciones estacionarias, y hay que diferenciar.")
 ```
 
-**Paso 2: $\nabla g(Z_t)$.** La primera diferencia oscila alrededor de una media positiva sin tendencia, así que se prueba con constante.
+### Prueba sobre $\nabla g(Z_t)$
+
+La primera diferencia oscila alrededor de una media positiva sin tendencia, así que se prueba con constante.
 
 ```{r}
 #| results: asis
@@ -293,11 +301,15 @@ prueba_adf(s1$adf$d1, "$\\nabla g(Z_t)$",
   "Habría que diferenciar otra vez.")
 ```
 
-**Decisión: $d = 1$.** Las pruebas, la regla de la varianza y la ACF coinciden. La segunda diferencia aumenta la varianza `r f(100 * (s1$tabla_dif$varianza[3] / s1$tabla_dif$varianza[2] - 1), 1)` % y produce el $r_1$ negativo típico de una diferencia de más, así que $d = 1$ no es excesivo.
+### Número de diferencias
+
+Se toma $d = 1$. Las pruebas, la regla de la varianza y la ACF coinciden. La segunda diferencia aumenta la varianza `r f(100 * (s1$tabla_dif$varianza[3] / s1$tabla_dif$varianza[2] - 1), 1)` % y produce el $r_1$ negativo típico de una diferencia de más, así que $d = 1$ no es excesivo.
 
 Como la prueba con tendencia no rechazó, la tendencia es estocástica y no una recta. Si la serie fuera estacionaria alrededor de una recta, lo correcto sería quitarla por regresión, $g(Z_t) = \beta_0 + \beta_1 t + W_t$, y modelar $W_t$; diferenciarla en ese caso crearía una raíz unitaria en la parte MA, $\nabla W_t = (1 - B)W_t$, y un modelo no invertible. Las dos opciones difieren en el efecto de un choque: alrededor de una recta el choque se disipa y la serie vuelve a la recta; con raíz unitaria el choque queda incorporado en el nivel para siempre. Aquí la evidencia apoya lo segundo: un aumento inesperado de solicitudes en una semana sube el nivel de las semanas siguientes.
 
-**Constante $\theta_0$.** Se prueba si la media de $W_t = \nabla g(Z_t)$ es cero, con el error estándar que tiene en cuenta la autocorrelación, $S_{\bar W} = \sqrt{\hat\gamma_0 \left(1 + 2\sum_{k=1}^{K} r_k\right)/n}$, con $K$ igual al número de rezagos en los que la ACF de $W_t$ todavía es apreciable.
+### Constante $\theta_0$
+
+Se prueba si la media de $W_t = \nabla g(Z_t)$ es cero, con el error estándar que tiene en cuenta la autocorrelación, $S_{\bar W} = \sqrt{\hat\gamma_0 \left(1 + 2\sum_{k=1}^{K} r_k\right)/n}$, con $K$ igual al número de rezagos en los que la ACF de $W_t$ todavía es apreciable.
 
 ```{r}
 #| results: asis
@@ -320,14 +332,16 @@ tabla_dif(s2)
 La varianza cae de `r f(s2$tabla_dif$varianza[1], 1)` a `r f(s2$tabla_dif$varianza[2], 4)` con una diferencia y otra vez, casi diez veces, a `r f(s2$tabla_dif$varianza[3], 5)` con la segunda: la regla de la varianza mínima señala $d = 2$. La ACF de $\nabla Z_t$ empieza en `r f(s2$tabla_dif$r1[2])` y decae muy despacio (0,81; 0,73; 0,67; ... sigue por encima de 0,25 en el rezago 12), la forma de una serie no estacionaria. La de $\nabla^2 Z_t$ se corta pronto, con $r_1$ = `r f(s2$tabla_dif$r1[3])`, lejos de $-0{,}5$.
 
 ```{r}
-#| fig-cap: "ACF y PACF de Z, ∇Z y ∇²Z, serie 2."
+#| fig-cap: "ACF y PACF de Z, ∇Z y ∇²Z, serie 2 (n = 134, 133 y 132); m = 24."
 #| label: fig-dif-s2
 #| fig-subcap: ["Z", "∇Z", "∇²Z"]
 #| layout-nrow: 3
 fig(s2, c("acf-d0", "acf-d1", "acf-d2"))
 ```
 
-**Paso 1: $Z_t$**, con constante y tendencia por el crecimiento sostenido.
+### Prueba sobre $Z_t$
+
+Se usa la especificación con constante y tendencia por el crecimiento sostenido.
 
 ```{r}
 #| results: asis
@@ -336,7 +350,9 @@ prueba_adf(s2$adf$nivel, "$Z_t$",
   "No hay evidencia de estacionariedad alrededor de una recta; hay que diferenciar.")
 ```
 
-**Paso 2: $\nabla Z_t$**, con constante porque los asociados ganados por mes oscilan alrededor de un valor positivo.
+### Prueba sobre $\nabla Z_t$
+
+Se usa la especificación con constante porque los asociados ganados por mes oscilan alrededor de un valor positivo.
 
 ```{r}
 #| results: asis
@@ -345,7 +361,9 @@ prueba_adf(s2$adf$d1, "$\\nabla Z_t$",
   "Habría que diferenciar otra vez.")
 ```
 
-**Paso 3: $\nabla^2 Z_t$**, sin constante porque su media no es distinta de cero (ver abajo).
+### Prueba sobre $\nabla^2 Z_t$
+
+Se usa la especificación sin constante porque su media no es distinta de cero (ver abajo).
 
 ```{r}
 #| results: asis
@@ -354,20 +372,25 @@ prueba_adf(s2$adf$d2, "$\\nabla^2 Z_t$",
   "Habría que diferenciar una tercera vez.")
 ```
 
-**Decisión: $d = 2$.** Es la única serie en la que la evidencia no coincide, y la decisión se toma así. La prueba del paso 2 rechaza la raíz unitaria en $\nabla Z_t$ porque el primer año de la serie crece más lento (0,56 mil por mes contra 0,85 después) y la regresión de Dickey y Fuller lee esa subida inicial como reversión a la media. Pero cuando se estima por máxima verosimilitud exacta un modelo con $d = 1$ y constante, la raíz autorregresiva queda en el círculo unitario:
+### Número de diferencias
+
+En esta serie la evidencia no es unánime. La prueba sobre $\nabla Z_t$ rechaza la raíz unitaria en $\nabla Z_t$ porque el primer año de la serie crece más lento (0,56 mil por mes contra 0,85 después) y la regresión de Dickey y Fuller lee esa subida inicial como reversión a la media. Pero cuando se estima por máxima verosimilitud exacta un modelo con $d = 1$ y constante, la raíz autorregresiva queda en el círculo unitario:
 
 ```{r}
 x <- do.call(rbind, lapply(s2$intentos, function(it) data.frame(
   modelo = it$modelo, raiz_ar_min = min(it$raices$modulo[it$raices$polinomio == "phi(B)"]),
-  phi1 = it$coef$est_curso[it$coef$parametro == "ar1"], p_LB = it$lb$p)))
-tabla(x, digits = 4, col.names = c("Modelo con d = 1", "Módulo de la raíz AR más pequeña", "φ1 estimado", "Valor p Ljung-Box (m = 24)"))
+  phi1 = it$coef$est_curso[it$coef$parametro == "ar1"], Q = it$lb$Q, critico = it$lb$critico,
+  lb = if (it$lb$Q > it$lb$critico) "rechaza" else "no rechaza")))
+tabla(x, digits = 4, col.names = c("Modelo con d = 1", "Módulo de la raíz AR más pequeña", "φ1 estimado", "Q (m = 24)", "χ² crítico 5 %", "Ljung-Box"))
 ```
 
 En los tres intentos una raíz de $\hat\phi(B)$ tiene módulo entre 1,006 y 1,018: es la huella de una diferencia de menos. El caso del AR(2) es el más claro: $\hat\phi(B) = 1 - 0{,}677B - 0{,}315B^2 \approx (1 - 0{,}993B)(1 + 0{,}317B)$, que es casi exactamente $(1 - B)(1 + 0{,}32B)$, el ARIMA(1,2,0) que se elige en la sección 6. El AR(1) con $d = 1$, además, deja autocorrelación en los residuos. Con la regla de la varianza, la ACF, las raíces y la prueba sobre $\nabla^2 Z_t$ a favor, se toman dos diferencias. $d = 2$ no es excesivo: la varianza baja de $\nabla Z_t$ a $\nabla^2 Z_t$, $r_1$ de $\nabla^2 Z_t$ está lejos de $-0{,}5$ y las raíces MA de los candidatos con $d = 2$ están lejos de 1 (sección 7). El contraste automático (sección 6) llega a lo mismo con la prueba KPSS.
 
 Con $d = 2$ el ritmo de crecimiento mismo tiene raíz unitaria: un mes en que se ganan más asociados de lo esperado sube el nivel y también el ritmo de los meses siguientes. Una recta determinista, en cambio, supondría un ritmo fijo al que la serie siempre vuelve, y la prueba del paso 1 no la respalda.
 
-**Constante $\theta_0$.** Con $d = 2$ una constante significaría un crecimiento cuadrático determinista. Se prueba la media de $W_t = \nabla^2 Z_t$.
+### Constante $\theta_0$
+
+Con $d = 2$ una constante significaría un crecimiento cuadrático determinista. Se prueba la media de $W_t = \nabla^2 Z_t$.
 
 ```{r}
 #| results: asis
@@ -390,14 +413,16 @@ tabla_dif(s3)
 La varianza baja de `r f(s3$tabla_dif$varianza[1], 4)` a `r f(s3$tabla_dif$varianza[2], 4)` con una diferencia y sube a `r f(s3$tabla_dif$varianza[3], 4)` con la segunda: $d = 1$ por la regla de la varianza. La ACF de $Z_t$ decae lentamente desde 0,96 y la de $\nabla Z_t$ se corta después del primer o segundo rezago.
 
 ```{r}
-#| fig-cap: "ACF y PACF de Z, ∇Z y ∇²Z, serie 3."
+#| fig-cap: "ACF y PACF de Z, ∇Z y ∇²Z, serie 3 (n = 163, 162 y 161); m = 24."
 #| label: fig-dif-s3
 #| fig-subcap: ["Z", "∇Z", "∇²Z"]
 #| layout-nrow: 3
 fig(s3, c("acf-d0", "acf-d1", "acf-d2"))
 ```
 
-**Paso 1: $Z_t$.** La tasa sube y baja sin una dirección sostenida, así que la alternativa es estacionariedad alrededor de una media y la especificación lleva solo constante.
+### Prueba sobre $Z_t$
+
+La tasa sube y baja sin una dirección sostenida, así que la alternativa es estacionariedad alrededor de una media y la especificación lleva solo constante.
 
 ```{r}
 #| results: asis
@@ -406,7 +431,9 @@ prueba_adf(s3$adf$nivel, "$Z_t$",
   "La tasa no muestra reversión a una media fija; los choques se acumulan y hay que diferenciar.")
 ```
 
-**Paso 2: $\nabla Z_t$**, sin constante porque los cambios mensuales oscilan alrededor de cero.
+### Prueba sobre $\nabla Z_t$
+
+Se usa la especificación sin constante porque los cambios mensuales oscilan alrededor de cero.
 
 ```{r}
 #| results: asis
@@ -415,9 +442,13 @@ prueba_adf(s3$adf$d1, "$\\nabla Z_t$",
   "Habría que diferenciar otra vez.")
 ```
 
-**Decisión: $d = 1$.** Pruebas, varianza y ACF coinciden, y la segunda diferencia sube la varianza y vuelve negativo $r_1$, señal de que sería una de más. No hay tendencia lineal que quitar: el gráfico no la muestra y la prueba se hizo con constante. Un choque a la tasa del mercado se queda en el nivel; no hay una tasa "normal" a la que el mercado regrese.
+### Número de diferencias
 
-**Constante $\theta_0$.**
+Se toma $d = 1$. Pruebas, varianza y ACF coinciden, y la segunda diferencia sube la varianza y vuelve negativo $r_1$, señal de que sería una de más. No hay tendencia lineal que quitar: el gráfico no la muestra y la prueba se hizo con constante. Un choque a la tasa del mercado se queda en el nivel; no hay una tasa "normal" a la que el mercado regrese.
+
+### Constante $\theta_0$
+
+
 
 ```{r}
 #| results: asis
@@ -452,7 +483,7 @@ primeros <- function(r, n = 6) {
 ## Serie 1
 
 ```{r}
-#| fig-cap: "ACF y PACF de W = ∇g(Z), serie 1."
+#| fig-cap: "ACF y PACF de W = ∇g(Z), serie 1, n = 175. Rojo: banda de Bartlett en la ACF y ±2/√n en la PACF; gris: ±2/√n."
 fig(s1, "acf-w")
 primeros(s1)
 ```
@@ -465,12 +496,14 @@ eacf_tabla(s1)
 
 El triángulo de `o` empieza en la fila 0, columna 1: la EACF sugiere un MA(1). La fila 1 empieza en la columna 2, consistente con un ARMA(1,1) como alternativa.
 
-**Candidatos.** ARIMA(1,1,0) por la PACF; ARIMA(0,1,1) por la ACF y el vértice de la EACF; ARIMA(0,1,2) porque $r_2$ queda cerca de la banda de ruido blanco y `auto.arima()` lo propone; ARIMA(1,1,1) como el ARMA que la EACF deja abierto. Todos con constante. Se descartan órdenes mayores porque ningún rezago a partir del 3 sale de las bandas en la ACF ni en la PACF.
+### Modelos candidatos
+
+ARIMA(1,1,0) por la PACF; ARIMA(0,1,1) por la ACF y el vértice de la EACF; ARIMA(0,1,2) porque $r_2$ queda cerca de la banda de ruido blanco y `auto.arima()` lo propone; ARIMA(1,1,1) como el ARMA que la EACF deja abierto. Todos con constante. Se descartan órdenes mayores porque ningún rezago a partir del 3 sale de las bandas en la ACF ni en la PACF.
 
 ## Serie 2
 
 ```{r}
-#| fig-cap: "ACF y PACF de W = ∇²Z, serie 2."
+#| fig-cap: "ACF y PACF de W = ∇²Z, serie 2, n = 132. Rojo: banda de Bartlett en la ACF y ±2/√n en la PACF; gris: ±2/√n."
 fig(s2, "acf-w")
 primeros(s2)
 ```
@@ -483,12 +516,14 @@ eacf_tabla(s2)
 
 El vértice está en la fila 0, columna 2: MA(2). En la fila 1 también empieza en la columna 2.
 
-**Candidatos.** ARIMA(1,2,0) por la PACF; ARIMA(0,2,1) como el MA más simple que explica $r_1$; ARIMA(0,2,2) por el vértice de la EACF; ARIMA(1,2,1) como alternativa mixta. Sin constante, por la sección 4. Ningún rezago desde el 3 sale de las bandas, así que no se consideran órdenes mayores.
+### Modelos candidatos
+
+ARIMA(1,2,0) por la PACF; ARIMA(0,2,1) como el MA más simple que explica $r_1$; ARIMA(0,2,2) por el vértice de la EACF; ARIMA(1,2,1) como alternativa mixta. Sin constante, por la sección 4. Ningún rezago desde el 3 sale de las bandas, así que no se consideran órdenes mayores.
 
 ## Serie 3
 
 ```{r}
-#| fig-cap: "ACF y PACF de W = ∇Z, serie 3."
+#| fig-cap: "ACF y PACF de W = ∇Z, serie 3, n = 162. Rojo: banda de Bartlett en la ACF y ±2/√n en la PACF; gris: ±2/√n."
 fig(s3, "acf-w")
 primeros(s3)
 ```
@@ -501,7 +536,9 @@ eacf_tabla(s3)
 
 La fila 0 empieza en la columna 1 (MA(1)) y la fila 2 es toda `o` (AR(2)): la EACF señala los mismos dos vértices.
 
-**Candidatos.** ARIMA(0,1,1) y ARIMA(2,1,0), los dos vértices; ARIMA(1,1,1), que la fila 1 deja abierto; y ARIMA(1,1,0), para comprobar que el segundo coeficiente AR hace falta. Sin constante. Se descartan órdenes mayores porque, después del rezago 2, ni la ACF ni la PACF salen de las bandas, y la EACF no deja abierto ningún vértice más alto.
+### Modelos candidatos
+
+ARIMA(0,1,1) y ARIMA(2,1,0), los dos vértices; ARIMA(1,1,1), que la fila 1 deja abierto; y ARIMA(1,1,0), para comprobar que el segundo coeficiente AR hace falta. Sin constante. Se descartan órdenes mayores porque, después del rezago 2, ni la ACF ni la PACF salen de las bandas, y la EACF no deja abierto ningún vértice más alto.
 
 # Estimación y selección
 
@@ -516,7 +553,7 @@ tabla_coef <- function(r) {
   tabla(x, digits = 4, col.names = c("Modelo", "Parámetro", "Estimación", "Error estándar", "Límite inferior 95 %", "Límite superior 95 %", "σ²"))
 }
 ecuaciones <- function(r) {
-  for (nm in names(r$ajustes)) cat("\n**", nm, ".**\n", ecuacion(r$ajustes[[nm]]), "\n", sep = "")
+  for (nm in names(r$ajustes)) cat("\n", nm, ":\n", ecuacion(r$ajustes[[nm]]), "\n", sep = "")
 }
 tabla_crit <- function(r) {
   tabla(r$criterios[, c("modelo", "M", "t0", "N", "sigma2", "AIC", "SBC", "dAIC", "dSBC")], digits = 4,
@@ -545,15 +582,15 @@ tabla_coef(s1)
 ecuaciones(s1)
 ```
 
-con $g(Z_t) = 2(\sqrt{Z_t} - 1)$. En el ARIMA(1,1,1) ni $\phi_1$ ni $\theta_1$ son claramente significativos, y en el ARIMA(0,1,2) $\theta_2$ lo es apenas (valor p 0,03).
+con $g(Z_t) = 2(\sqrt{Z_t} - 1)$. En el ARIMA(1,1,1) ni $\phi_1$ ni $\theta_1$ son claramente significativos, y en el ARIMA(0,1,2) $\theta_2$ apenas supera el umbral ($|t| = 2{,}17$ frente a 1,96).
 
 ```{r}
 tabla_crit(s1)
 ```
 
-AIC prefiere el ARIMA(0,1,2) y SBC el ARIMA(1,1,0). **Se elige el ARIMA(1,1,0) con constante.** La ventaja del MA(2) en AIC es de `r f(s1$criterios$dAIC[1], 2)` puntos, menos de lo que cuesta un parámetro, mientras que en SBC el ARIMA(1,1,0) le saca `r f(s1$criterios$dSBC[3], 2)`. Además, el AR(1) explica con un coeficiente lo que el MA(2) explica con dos, sus residuos pasan la validación igual de bien (sección 7) y su único coeficiente es muy significativo.
+AIC prefiere el ARIMA(0,1,2) y SBC el ARIMA(1,1,0). Se elige el ARIMA(1,1,0) con constante. La ventaja del MA(2) en AIC es de `r f(s1$criterios$dAIC[1], 2)` puntos, menos de lo que cuesta un parámetro, mientras que en SBC el ARIMA(1,1,0) le saca `r f(s1$criterios$dSBC[3], 2)`. Además, el AR(1) explica con un coeficiente lo que el MA(2) explica con dos, sus residuos pasan la validación igual de bien (sección 7) y su único coeficiente es muy significativo.
 
-**Exacta frente a condicional.**
+### Máxima verosimilitud exacta y condicional
 
 ```{r}
 tabla_mv(s1)
@@ -561,7 +598,9 @@ tabla_mv(s1)
 
 Las dos estimaciones casi coinciden. La diferencia entre ambas viene de cómo se trata el arranque: la condicional fija los valores previos a $t = 1$ y pierde la primera observación de $W_t$, y la exacta usa la distribución estacionaria de los valores iniciales. Ese efecto pesa $1/n$ y es despreciable con 175 diferencias; además la raíz del AR está en 3,5, lejos del círculo unitario, así que los valores iniciales se olvidan en pocas semanas. Si la raíz estuviera cerca de 1, la observación inicial pesaría mucho más en la verosimilitud exacta y las dos estimaciones se separarían.
 
-**Selección automática.** `forecast::auto.arima()` con `lambda = 0.5`, `seasonal = FALSE`, `stepwise = FALSE`, `approximation = FALSE`, `ic = "aicc"` y `test = "kpss"` propone un `r nombre_modelo(s1$auto$orden)` con deriva. Decide $d$ con la prueba KPSS, que también da $d = 1$, y compara órdenes por AICc estimando cada modelo por máxima verosimilitud exacta sobre su propia muestra. Como AICc penaliza el parámetro extra casi igual que AIC, llega al mismo modelo que el AIC de la tabla; la diferencia con el elegido está en el criterio, no en la diferenciación.
+### Contraste con selección automática
+
+`forecast::auto.arima()` con `lambda = 0.5`, `seasonal = FALSE`, `stepwise = FALSE`, `approximation = FALSE`, `ic = "aicc"` y `test = "kpss"` propone un `r nombre_modelo(s1$auto$orden)` con deriva. Decide $d$ con la prueba KPSS, que también da $d = 1$, y compara órdenes por AICc estimando cada modelo por máxima verosimilitud exacta sobre su propia muestra. Como AICc penaliza el parámetro extra casi igual que AIC, llega al mismo modelo que el AIC de la tabla; la diferencia con el elegido está en el criterio, no en la diferenciación.
 
 ## Serie 2
 
@@ -580,9 +619,9 @@ En el ARIMA(1,2,1) el $\theta_1$ no es significativo.
 tabla_crit(s2)
 ```
 
-AIC prefiere el ARIMA(0,2,2) por `r f(s2$criterios$dAIC[1], 2)` puntos sobre el ARIMA(1,2,0), y SBC prefiere el ARIMA(1,2,0) por `r f(s2$criterios$dSBC[3], 2)`. **Se elige el ARIMA(1,2,0) sin constante.** Con AIC los dos modelos están prácticamente empatados y con SBC gana el de un parámetro. Además, el ARIMA(1,2,0) es el que reproduce la factorización $(1 - B)(1 + 0{,}32B)$ que apareció en la sección 4 al ajustar con $d = 1$.
+AIC prefiere el ARIMA(0,2,2) por `r f(s2$criterios$dAIC[1], 2)` puntos sobre el ARIMA(1,2,0), y SBC prefiere el ARIMA(1,2,0) por `r f(s2$criterios$dSBC[3], 2)`. Se elige el ARIMA(1,2,0) sin constante. Con AIC los dos modelos están prácticamente empatados y con SBC gana el de un parámetro. Además, el ARIMA(1,2,0) es el que reproduce la factorización $(1 - B)(1 + 0{,}32B)$ que apareció en la sección 4 al ajustar con $d = 1$.
 
-**Exacta frente a condicional.**
+### Máxima verosimilitud exacta y condicional
 
 ```{r}
 tabla_mv(s2)
@@ -590,7 +629,9 @@ tabla_mv(s2)
 
 La diferencia es de milésimas por la misma razón que en la serie 1: 132 observaciones y una raíz en 3,13, lejos de la unidad.
 
-**Selección automática.** Con los mismos argumentos y sin `lambda`, `auto.arima()` propone un `r nombre_modelo(s2$auto$orden)` sin constante. Coincide en $d = 2$, que decide con KPSS (`ndiffs()` con KPSS da `r s2$ndiffs_kpss` y con ADF da `r s2$ndiffs_adf`, la misma tensión de la sección 4). El MA(2) gana por AICc, igual que en la columna de AIC de la tabla; el elegido aquí se apoya en SBC y en la parsimonia.
+### Contraste con selección automática
+
+Con los mismos argumentos y sin `lambda`, `auto.arima()` propone un `r nombre_modelo(s2$auto$orden)` sin constante. Coincide en $d = 2$, que decide con KPSS (`ndiffs()` con KPSS da `r s2$ndiffs_kpss` y con ADF da `r s2$ndiffs_adf`, la misma tensión de la sección 4). El MA(2) gana por AICc, igual que en la columna de AIC de la tabla; el elegido aquí se apoya en SBC y en la parsimonia.
 
 ## Serie 3
 
@@ -609,9 +650,9 @@ En el ARIMA(1,1,1) el $\phi_1$ no es significativo.
 tabla_crit(s3)
 ```
 
-Los dos criterios coinciden: **se elige el ARIMA(0,1,1) sin constante**, con ventaja de `r f(s3$criterios$dAIC[3], 2)` puntos en AIC sobre el ARIMA(1,1,1) y de `r f(s3$criterios$dSBC[2], 2)` en SBC sobre el ARIMA(2,1,0). El ARIMA(1,1,0) queda muy atrás, así que si se usa un AR hace falta el segundo coeficiente.
+Los dos criterios coinciden: se elige el ARIMA(0,1,1) sin constante, con ventaja de `r f(s3$criterios$dAIC[3], 2)` puntos en AIC sobre el ARIMA(1,1,1) y de `r f(s3$criterios$dSBC[2], 2)` en SBC sobre el ARIMA(2,1,0). El ARIMA(1,1,0) queda muy atrás, así que si se usa un AR hace falta el segundo coeficiente.
 
-**Exacta frente a condicional.**
+### Máxima verosimilitud exacta y condicional
 
 ```{r}
 tabla_mv(s3)
@@ -619,7 +660,9 @@ tabla_mv(s3)
 
 Aquí la diferencia es mayor que en las otras series, `r f(abs(s3$elegido$coeficientes$est_curso - s3$elegido_css$coeficientes$est_curso), 3)` en $\theta_1$. En un MA la recursión condicional arranca con $a_0 = 0$ y ese error inicial se arrastra con peso $\theta_1^t$; la verosimilitud exacta trata bien el arranque. Con $|\theta_1| \approx 0{,}47$ el efecto se apaga rápido, por eso sigue siendo pequeño; con una raíz MA cerca de 1 la estimación condicional estaría sesgada y la diferencia sería grande.
 
-**Selección automática.** `auto.arima()` propone un `r nombre_modelo(s3$auto$orden)` sin constante, con $d = 1$ por KPSS. Por máxima verosimilitud exacta y sobre su propia muestra, el AR(2) tiene un AIC de `r f(s3$ajustes[["ARIMA(2,1,0)"]]$modelo$aic, 2)` y el MA(1) de `r f(s3$ajustes[["ARIMA(0,1,1)"]]$modelo$aic, 2)`: están empatados y AICc se inclina por el AR(2). Con la muestra común de la regla del curso, que es la que se usa aquí, el MA(1) gana con los dos criterios. Las dos estructuras describen la misma dependencia de corto plazo, como se vio en la identificación.
+### Contraste con selección automática
+
+`auto.arima()` propone un `r nombre_modelo(s3$auto$orden)` sin constante, con $d = 1$ por KPSS. Por máxima verosimilitud exacta y sobre su propia muestra, el AR(2) tiene un AIC de `r f(s3$ajustes[["ARIMA(2,1,0)"]]$modelo$aic, 2)` y el MA(1) de `r f(s3$ajustes[["ARIMA(0,1,1)"]]$modelo$aic, 2)`: están empatados y AICc se inclina por el AR(2). Con la muestra común de la regla del curso, que es la que se usa aquí, el MA(1) gana con los dos criterios. Las dos estructuras describen la misma dependencia de corto plazo, como se vio en la identificación.
 
 # Validación del modelo
 
@@ -663,15 +706,43 @@ prueba_jb <- function(r) {
 }
 tabla_sobre <- function(r) tabla(r$sobreajuste[, c("modelo", "coef_nuevo", "est_curso", "ee", "t", "p")], digits = 4,
                                  col.names = c("Modelo ampliado", "Coeficiente nuevo", "Estimación", "ee", "t", "Valor p"))
-tabla_ciclo <- function(r) tabla(r$diag_candidatos, digits = 4,
-                                 col.names = c("Modelo", "σ²", "Q (m = 24)", "gl", "Valor p LB", "Módulo mínimo de raíces", "Mayor valor p de los coeficientes"))
+tabla_ciclo <- function(r) {
+  x <- do.call(rbind, lapply(names(r$ajustes), function(nm) {
+    m <- r$ajustes[[nm]]
+    a <- m$residuos[-(1:m$orden[2])]
+    lb <- ljung_box(a, 24, m$orden[1] + m$orden[3])
+    rz <- raices_modelo(m)
+    cf <- m$coeficientes[m$coeficientes$parametro != "constante", ]
+    debiles <- cf$parametro[abs(cf$t) < qnorm(0.975)]
+    data.frame(modelo = nm, sigma2 = m$sigma2, Q = lb$Q, critico = lb$critico,
+               lb = if (lb$Q > lb$critico) "rechaza" else "no rechaza",
+               modulo = if (is.null(rz)) NA else min(rz$modulo),
+               debiles = if (length(debiles)) paste(debiles, collapse = ", ") else "ninguno")
+  }))
+  tabla(x, digits = 4, col.names = c("Modelo", "σ²", "Q (m = 24)", "χ² crítico 5 %", "Ljung-Box", "Módulo mínimo de raíces", "Coeficientes con |t| < 1,96"))
+}
+prueba_sobre <- function(r) {
+  so <- r$sobreajuste
+  for (i in seq_len(nrow(so))) {
+    nombre <- if (grepl("^ar", so$coef_nuevo[i])) sprintf("\\phi_{%s}", sub("ar", "", so$coef_nuevo[i])) else sprintf("\\theta_{%s}", sub("ma", "", so$coef_nuevo[i]))
+    rech <- abs(so$t[i]) > qnorm(0.975)
+    cat("\n", so$modelo[i], ":\n", sep = "")
+    prueba(
+      sprintf("$H_0: %s = 0$ frente a $H_1: %s \\neq 0$ en el %s.", nombre, nombre, so$modelo[i]),
+      sprintf("$t = \\hat%s / \\widehat{ee}(\\hat%s)$; por máxima verosimilitud, asintóticamente $N(0, 1)$ bajo $H_0$.", nombre, nombre),
+      "$|t| > 1{,}96$.",
+      sprintf("$\\hat%s = %s$, $\\widehat{ee} = %s$, $t = %s$, valor p %s.", nombre, f(so$est_curso[i], 4), f(so$ee[i], 4), f(so$t[i], 2), fp(so$p[i])),
+      if (rech) "Se rechaza $H_0$." else "No se rechaza $H_0$.",
+      if (rech) "El coeficiente agregado es necesario y el modelo elegido se queda corto." else "El coeficiente agregado no aporta: el modelo elegido no necesita ese término.")
+  }
+}
 ```
 
-El rezago de Ljung y Box se fija en $m = 24$ en las tres series (también se reporta $m = 12$): con más de 130 residuos queda por debajo de $n/5$, alcanza a cubrir medio año en la serie semanal y dos años en las mensuales, y los grados de libertad $m - p - q$ siguen siendo suficientes para que la aproximación ji cuadrado funcione. La normalidad importa para los intervalos de pronóstico y para que las pruebas $t$ de los coeficientes tengan exactamente la distribución supuesta; no afecta la insesgadez ni la consistencia de los estimadores, ni la validez de Ljung y Box, que es asintótica.
+El rezago de Ljung y Box se fija en $m = 24$ en las tres series: con más de 130 residuos queda por debajo de $n/5$, alcanza a cubrir medio año en la serie semanal y dos años en las mensuales, y los grados de libertad $m - p - q$ siguen siendo suficientes para que la aproximación ji cuadrado funcione. La normalidad importa para los intervalos de pronóstico y para que las pruebas $t$ de los coeficientes tengan exactamente la distribución supuesta; no afecta la insesgadez ni la consistencia de los estimadores, ni la validez de Ljung y Box, que es asintótica.
 
 ## Serie 1: ARIMA(1,1,0) con constante sobre $\sqrt{Z_t}$
 
-**Raíces.**
+### Raíces de los polinomios
 
 ```{r}
 tabla_raices(s1)
@@ -679,7 +750,7 @@ tabla_raices(s1)
 
 La raíz de $\hat\phi(B)$ tiene módulo 3,5: el modelo es estacionario en su parte ARMA, lejos de la unidad, así que no hay huella de una diferencia de menos. Sin parte MA no hay riesgo de no invertibilidad ni de factores comunes.
 
-**Último coeficiente y redundancia.**
+### Significancia del último coeficiente y correlación de los estimadores
 
 ```{r}
 #| results: asis
@@ -692,29 +763,29 @@ tabla(data.frame(parametro = rownames(s1$correlacion), round(s1$correlacion, 3),
 
 La correlación entre $\hat\phi_1$ y $\hat\mu$ es casi cero: los parámetros no se pisan y ninguno es redundante.
 
-**Residuos.**
+### Residuos y prueba de Ljung y Box
 
 ```{r}
-#| fig-cap: "Residuos del modelo elegido, serie 1, con bandas en ±2σ."
+#| fig-cap: "Residuos del modelo elegido, serie 1, n = 175, con bandas en ±2σ̂."
 fig(s1, "residuos")
 ```
 
 ```{r}
-#| fig-cap: "ACF y PACF de los residuos, serie 1."
+#| fig-cap: "ACF y PACF de los residuos, serie 1, n = 175."
 fig(s1, "residuos-acf")
 ```
 
-Los residuos oscilan alrededor de cero sin cambios de varianza a lo largo de la serie, lo que confirma que la raíz cuadrada estabilizó la escala, y ninguna autocorrelación sale de las bandas. Con $m = 12$, Ljung-Box da $Q$ = `r f(s1$lb[[1]]$Q)` con valor p `r fp(s1$lb[[1]]$p)`. Con $m = 24$:
+Los residuos oscilan alrededor de cero sin cambios de varianza a lo largo de la serie, lo que confirma que la raíz cuadrada estabilizó la escala, y ninguna autocorrelación sale de las bandas. Prueba con $m = 24$:
 
 ```{r}
 #| results: asis
 prueba_lb(s1)
 ```
 
-**Normalidad.**
+### Normalidad de los residuos
 
 ```{r}
-#| fig-cap: "Gráfico cuantil-cuantil de los residuos estandarizados, serie 1."
+#| fig-cap: "Gráfico cuantil-cuantil de los residuos estandarizados, serie 1, n = 175."
 #| fig-width: 5
 fig(s1, "qq")
 ```
@@ -724,17 +795,18 @@ fig(s1, "qq")
 prueba_jb(s1)
 ```
 
-**Sobreajuste.**
+### Sobreajuste
 
 ```{r}
-tabla_sobre(s1)
+#| results: asis
+prueba_sobre(s1)
 ```
 
 Ni el $\phi_2$ ni el $\theta_1$ agregados son significativos: el modelo no se queda corto por ninguno de los dos lados.
 
 ## Serie 2: ARIMA(1,2,0) sin constante
 
-**Raíces.**
+### Raíces de los polinomios
 
 ```{r}
 tabla_raices(s2)
@@ -742,7 +814,7 @@ tabla_raices(s2)
 
 La raíz de $\hat\phi(B)$ es negativa y de módulo 3,13: estacionaria y lejos de 1. A diferencia de los modelos con $d = 1$ de la sección 4, que tenían una raíz AR en 1,01, aquí no queda huella de una diferencia de menos, y al no haber parte MA tampoco puede haber una raíz MA en 1 que delate una diferencia de más.
 
-**Último coeficiente y redundancia.**
+### Significancia del último coeficiente y correlación de los estimadores
 
 ```{r}
 #| results: asis
@@ -751,29 +823,29 @@ prueba_t(s2)
 
 Con un solo parámetro la matriz de correlaciones es trivial, igual a 1; no hay redundancia posible.
 
-**Residuos.**
+### Residuos y prueba de Ljung y Box
 
 ```{r}
-#| fig-cap: "Residuos del modelo elegido, serie 2, con bandas en ±2σ."
+#| fig-cap: "Residuos del modelo elegido, serie 2, n = 132, con bandas en ±2σ̂."
 fig(s2, "residuos")
 ```
 
 ```{r}
-#| fig-cap: "ACF y PACF de los residuos, serie 2."
+#| fig-cap: "ACF y PACF de los residuos, serie 2, n = 132."
 fig(s2, "residuos-acf")
 ```
 
-Con $m = 12$, Ljung-Box da $Q$ = `r f(s2$lb[[1]]$Q)` con valor p `r fp(s2$lb[[1]]$p)`. Con $m = 24$:
+Prueba con $m = 24$:
 
 ```{r}
 #| results: asis
 prueba_lb(s2)
 ```
 
-**Normalidad.**
+### Normalidad de los residuos
 
 ```{r}
-#| fig-cap: "Gráfico cuantil-cuantil de los residuos estandarizados, serie 2."
+#| fig-cap: "Gráfico cuantil-cuantil de los residuos estandarizados, serie 2, n = 132."
 #| fig-width: 5
 fig(s2, "qq")
 ```
@@ -783,17 +855,18 @@ fig(s2, "qq")
 prueba_jb(s2)
 ```
 
-**Sobreajuste.**
+### Sobreajuste
 
 ```{r}
-tabla_sobre(s2)
+#| results: asis
+prueba_sobre(s2)
 ```
 
 Ninguno de los dos coeficientes nuevos es significativo. En particular, agregar $\theta_1$ no mejora el modelo, lo que confirma que el MA(2) que prefería AIC no capta nada que el AR(1) no capte.
 
 ## Serie 3: ARIMA(0,1,1) sin constante
 
-**Raíces.**
+### Raíces de los polinomios
 
 ```{r}
 tabla_raices(s3)
@@ -801,7 +874,7 @@ tabla_raices(s3)
 
 La raíz de $\hat\theta(B)$ tiene módulo 2,11: el modelo es invertible y lejos de la unidad, sin señal de una diferencia de más. Sin parte AR no hay factores comunes.
 
-**Último coeficiente y redundancia.**
+### Significancia del último coeficiente y correlación de los estimadores
 
 ```{r}
 #| results: asis
@@ -810,29 +883,29 @@ prueba_t(s3)
 
 Con un solo parámetro la matriz de correlaciones es trivial.
 
-**Residuos.**
+### Residuos y prueba de Ljung y Box
 
 ```{r}
-#| fig-cap: "Residuos del modelo elegido, serie 3, con bandas en ±2σ."
+#| fig-cap: "Residuos del modelo elegido, serie 3, n = 162, con bandas en ±2σ̂."
 fig(s3, "residuos")
 ```
 
 ```{r}
-#| fig-cap: "ACF y PACF de los residuos, serie 3."
+#| fig-cap: "ACF y PACF de los residuos, serie 3, n = 162."
 fig(s3, "residuos-acf")
 ```
 
-Con $m = 12$, Ljung-Box da $Q$ = `r f(s3$lb[[1]]$Q)` con valor p `r fp(s3$lb[[1]]$p)`. Con $m = 24$:
+Prueba con $m = 24$:
 
 ```{r}
 #| results: asis
 prueba_lb(s3)
 ```
 
-**Normalidad.**
+### Normalidad de los residuos
 
 ```{r}
-#| fig-cap: "Gráfico cuantil-cuantil de los residuos estandarizados, serie 3."
+#| fig-cap: "Gráfico cuantil-cuantil de los residuos estandarizados, serie 3, n = 162."
 #| fig-width: 5
 fig(s3, "qq")
 ```
@@ -842,22 +915,23 @@ fig(s3, "qq")
 prueba_jb(s3)
 ```
 
-**Sobreajuste.**
+### Sobreajuste
 
 ```{r}
-tabla_sobre(s3)
+#| results: asis
+prueba_sobre(s3)
 ```
 
 Ni $\phi_1$ ni $\theta_2$ agregados son significativos.
 
-## El ciclo completo
+## Recorrido de identificación, estimación y validación
 
 Esta tabla resume la validación de todos los candidatos que se estimaron. Además, en la serie 2 se probaron primero modelos con $d = 1$ (sección 4), que se descartaron porque su raíz AR quedaba en el círculo unitario: eso llevó a $d = 2$.
 
 ```{r}
 #| results: asis
 for (r in res) {
-  cat("\n**Serie", r$config$id, "**\n\n")
+  cat("\n### Serie", r$config$id, "\n\n")
   print(tabla_ciclo(r))
   cat("\n")
 }
@@ -865,24 +939,24 @@ for (r in res) {
 
 En la serie 1 todos los candidatos pasan Ljung-Box, pero el ARIMA(1,1,1) tiene coeficientes no significativos y se descarta; entre los otros decide la sección 6. En la serie 2 pasa lo mismo con el ARIMA(1,2,1). En la serie 3 el ARIMA(1,1,1) tiene el $\phi_1$ no significativo y la raíz más cercana a 1 de todos, y el ARIMA(1,1,0) queda al borde de Ljung-Box, lo que confirma que un solo término AR no basta.
 
-# Verificación de las piezas propias
+# Verificación de las implementaciones propias
 
-Cinco piezas están escritas en R base y se contrastan aquí contra la función de paquete correspondiente, con la misma especificación.
+Las cinco funciones escritas en R base se contrastan aquí contra la función de paquete correspondiente, con la misma especificación.
 
-**Perfil de log-verosimilitud de λ con jacobiano** (`loglik_boxcox()` en `R/01-transformacion.R`) frente a `arima()` sobre la serie transformada y diferenciada, más el jacobiano, en $\lambda = 0$; 0,5 y 1. Serie 1, caminata aleatoria con deriva:
+Perfil de log-verosimilitud de λ con jacobiano (`loglik_boxcox()` en `R/01-transformacion.R`) frente a `arima()` sobre la serie transformada y diferenciada, más el jacobiano, en $\lambda = 0$; 0,5 y 1. Serie 1, caminata aleatoria con deriva:
 
 ```{r}
 tabla(as.data.frame(s1$verif_perfil), digits = 6, col.names = c("λ", "Propia", "arima() + jacobiano", "Diferencia"))
 ```
 
-**Dickey y Fuller aumentada con selección de rezagos** (`adf_propia()` en `R/02-integracion.R`) frente a `urca::ur.df()` con la misma especificación y los mismos rezagos:
+Dickey y Fuller aumentada con selección de rezagos (`adf_propia()` en `R/02-integracion.R`) frente a `urca::ur.df()` con la misma especificación y los mismos rezagos:
 
 ```{r}
 x <- do.call(rbind, lapply(res, function(r) data.frame(serie = r$config$id, tipo = r$adf$nivel$tipo, k = r$adf$nivel$k, t(r$verif_adf))))
 tabla(x, digits = 4, col.names = c("Serie", "Especificación", "k", "τ propio", "τ urca", "Diferencia", "Crítico 5 % propio", "Crítico 5 % urca"))
 ```
 
-**Mínimos cuadrados condicionales con `optim()`** (`mcc_propio()` en `R/04-modelos.R`) frente a `arima(..., method = "CSS")` sobre $W_t$, para el modelo elegido de cada serie. Los coeficientes están en la convención de R:
+Mínimos cuadrados condicionales con `optim()` (`mcc_propio()` en `R/04-modelos.R`) frente a `arima(..., method = "CSS")` sobre $W_t$, para el modelo elegido de cada serie. Los coeficientes están en la convención de R:
 
 ```{r}
 x <- do.call(rbind, lapply(res, function(r) data.frame(serie = r$config$id, r$verif_mcc)))
@@ -891,7 +965,7 @@ tabla(x, digits = 6, col.names = c("Serie", "Parámetro", "Propio", "arima CSS",
 
 Las diferencias, del orden de $10^{-6}$, son de la tolerancia de los optimizadores.
 
-**Tabla EACF a partir de regresiones iteradas** (`eacf_propia()` en `R/03-identificacion.R`) frente a `TSA::eacf()`. Este bloque se ejecuta al renderizar, si `TSA` está instalado:
+Tabla EACF a partir de regresiones iteradas (`eacf_propia()` en `R/03-identificacion.R`) frente a `TSA::eacf()`. Este bloque se ejecuta al renderizar, si `TSA` está instalado:
 
 ```{r}
 #| label: verif-eacf
@@ -907,7 +981,7 @@ if (requireNamespace("TSA", quietly = TRUE)) {
 }
 ```
 
-**Prueba de Ljung y Box con $m - p - q$ grados de libertad** (`ljung_box()` en `R/05-validacion.R`) frente a `Box.test(..., type = "Ljung-Box", fitdf = p + q)` con el mismo $m = 24$, sobre los residuos del modelo elegido:
+Prueba de Ljung y Box con $m - p - q$ grados de libertad (`ljung_box()` en `R/05-validacion.R`) frente a `Box.test(..., type = "Ljung-Box", fitdf = p + q)` con el mismo $m = 24$, sobre los residuos del modelo elegido:
 
 ```{r}
 x <- do.call(rbind, lapply(res, function(r) data.frame(serie = r$config$id, t(r$verif_lb))))

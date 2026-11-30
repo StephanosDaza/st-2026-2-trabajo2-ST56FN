@@ -1,5 +1,3 @@
-# Lectura
-
 leer_serie <- function(ruta) {
   d <- read.csv(ruta, stringsAsFactors = FALSE)
   if (!all(c("fecha", "valor") %in% names(d))) stop("el archivo debe traer las columnas fecha y valor")

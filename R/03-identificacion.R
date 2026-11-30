@@ -1,10 +1,7 @@
-# ACF, PACF y EACF muestrales
-
 acf_pacf_tabla <- function(w, m) {
   n <- length(w)
   r <- acf(w, lag.max = m, plot = FALSE)$acf[-1]
   phi <- pacf(w, lag.max = m, plot = FALSE)$acf[, 1, 1]
-  # Bartlett
   bart <- 2 * sqrt((1 + 2 * c(0, cumsum(r^2))[seq_len(m)]) / n)
   data.frame(k = seq_len(m), acf = r, banda_bartlett = bart,
              pacf = phi, banda_ruido = 2 / sqrt(n))
@@ -30,7 +27,6 @@ graficar_acf_pacf <- function(w, m, titulo, archivo = NULL) {
   invisible(tab)
 }
 
-# EACF (Tsay y Tiao, 1984) con la recursion de las regresiones iteradas
 ar_mco <- function(z, k) {
   n <- length(z)
   X <- sapply(seq_len(k), function(i) z[(k + 1 - i):(n - i)])

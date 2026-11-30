@@ -26,7 +26,6 @@ prueba_ultimo_coef <- function(m) {
 
 correlacion_estimadores <- function(m) cov2cor(m$vcov)
 
-
 ljung_box <- function(a, m, fitdf) {
   a <- a[!is.na(a)]
   n <- length(a)
@@ -55,7 +54,6 @@ jarque_bera <- function(a) {
   list(n = n, asimetria = S, curtosis = K, JB = JB, critico = qchisq(0.95, 2),
        p = pchisq(JB, 2, lower.tail = FALSE))
 }
-
 
 sobreajuste <- function(z, m) {
   o <- m$orden

@@ -1,5 +1,3 @@
-
-
 boxcox_tr <- function(z, lambda) {
   if (any(z <= 0)) stop("Box-Cox requiere valores positivos")
   if (abs(lambda) < 1e-8) log(z) else (z^lambda - 1) / lambda
@@ -27,7 +25,6 @@ dispersion_nivel <- function(z, b) {
     b = b, descartadas = sobra
   )
 }
-
 
 loglik_boxcox <- function(z, lambda, d = 1, constante = TRUE, p = 0) {
   w <- diff(boxcox_tr(z, lambda), differences = d)
@@ -59,7 +56,6 @@ perfil_lambda <- function(z, lambdas = seq(-1, 2, by = 0.005), d = 1, constante 
   )
 }
 
-# chequeo contra arima() + jacobiano (p = 0)
 verificar_perfil <- function(z, lambdas, d = 1, constante = TRUE) {
   t(sapply(lambdas, function(l) {
     w <- diff(boxcox_tr(z, l), differences = d)

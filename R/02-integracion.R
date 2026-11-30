@@ -1,5 +1,3 @@
-# Diferencias y Dickey-Fuller
-
 tabla_diferencias <- function(g, dmax = 2) {
   do.call(rbind, lapply(0:dmax, function(d) {
     w <- if (d == 0) g else diff(g, differences = d)
@@ -7,7 +5,6 @@ tabla_diferencias <- function(g, dmax = 2) {
                r1 = acf(w, lag.max = 1, plot = FALSE)$acf[2])
   }))
 }
-
 
 valores_criticos_df <- function(tipo, n) {
   tab <- switch(tipo,
@@ -32,7 +29,6 @@ regresion_df <- function(y, tipo, k, desde = k + 1) {
   f <- as.formula(paste("dy ~", paste(c("ylag", det, rez), collapse = " + ")))
   lm(f, data = datos)
 }
-
 
 adf_propia <- function(y, tipo = c("none", "drift", "trend"), kmax = NULL) {
   tipo <- match.arg(tipo)
@@ -61,7 +57,6 @@ verificar_adf <- function(y, prueba) {
     diferencia = prueba$tau - unname(u@teststat[1]),
     critico_propio = unname(prueba$criticos["5%"]), critico_urca = unname(u@cval[1, "5pct"]))
 }
-
 
 t_media <- function(w, K) {
   n <- length(w)
