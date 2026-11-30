@@ -17,17 +17,17 @@ Escala, orden de integración, identificación, estimación y validación de mod
 | Archivo | Contenido | Autor |
 |---|---|---|
 | `datos/ST56FN-serie-{1,2,3}.csv` | Las tres series, tal como se entregaron | Profesor |
-| `R/00-lectura.R` | `leer_serie()`, `ficha_serie()` | COMPLETAR |
-| `R/01-transformacion.R` | `boxcox_tr()`, `boxcox_inv()`, `dispersion_nivel()`, `loglik_boxcox()`, `perfil_lambda()`, `verificar_perfil()` | COMPLETAR |
-| `R/02-integracion.R` | `tabla_diferencias()`, `valores_criticos_df()`, `adf_propia()`, `verificar_adf()`, `t_media()` | COMPLETAR |
-| `R/03-identificacion.R` | `acf_pacf_tabla()`, `graficar_acf_pacf()`, `eacf_propia()`, `verificar_eacf()` | COMPLETAR |
-| `R/04-modelos.R` | `ajustar_modelo()`, `criterios()`, `mcc_propio()`, `verificar_mcc()` | COMPLETAR |
-| `R/05-validacion.R` | `raices_modelo()`, `prueba_ultimo_coef()`, `ljung_box()`, `verificar_ljung_box()`, `jarque_bera()`, `sobreajuste()` | COMPLETAR |
-| `analisis/correr-todo.R` | Carga `R/`, corre las tres series en orden, guarda figuras, resultados y `sesion-info.txt` | COMPLETAR |
+| `R/00-lectura.R` | `leer_serie()`, `ficha_serie()` | Juan David |
+| `R/01-transformacion.R` | `boxcox_tr()`, `boxcox_inv()`, `dispersion_nivel()`, `loglik_boxcox()`, `perfil_lambda()`, `verificar_perfil()` | Juan David |
+| `R/02-integracion.R` | `tabla_diferencias()`, `valores_criticos_df()`, `adf_propia()`, `verificar_adf()`, `t_media()` | Juan David |
+| `R/03-identificacion.R` | `acf_pacf_tabla()`, `graficar_acf_pacf()`, `eacf_propia()`, `verificar_eacf()` | Esteban |
+| `R/04-modelos.R` | `ajustar_modelo()`, `criterios()`, `mcc_propio()`, `verificar_mcc()` | Sara |
+| `R/05-validacion.R` | `raices_modelo()`, `prueba_ultimo_coef()`, `ljung_box()`, `verificar_ljung_box()`, `jarque_bera()`, `sobreajuste()` | Esteban |
+| `analisis/correr-todo.R` | Carga `R/`, corre las tres series en orden, guarda figuras, resultados y `sesion-info.txt` | Esteban |
 | `analisis/resultados.rds` | Resultados que lee el informe (lo regenera `correr-todo.R`) | generado |
-| `informe/informe.qmd` | Informe | COMPLETAR |
+| `informe/informe.qmd` | Informe | Esteban |
 | `informe/informe.html` | Informe renderizado | generado |
-| `exposicion/ST56FN.qmd` | Fuente de las diapositivas | COMPLETAR |
+| `exposicion/ST56FN.qmd` | Fuente de las diapositivas | Sara |
 | `exposicion/ST56FN.pdf` | Diapositivas de la exposición | generado |
 | `figs/` | Figuras con el número de la serie en el nombre | generado |
 | `sesion-info.txt` | Salida de `sessionInfo()` | generado |
