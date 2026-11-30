@@ -1,0 +1,16 @@
+.Rhistory
+.RData
+.Rproj.user/
+*.Rproj
+.quarto/
+informe/informe_files/
+exposicion/ST56FN_files/
+exposicion/*.tex
+exposicion/*.log
+exposicion/*.aux
+exposicion/*.nav
+exposicion/*.snm
+exposicion/*.toc
+exposicion/*.vrb
+.DS_Store
+Thumbs.db
