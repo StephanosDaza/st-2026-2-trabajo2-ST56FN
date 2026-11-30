@@ -8,9 +8,9 @@ Escala, orden de integración, identificación, estimación y validación de mod
 
 | Integrante | Qué hizo |
 |---|---|
-| Esteban Daza Palomino | COMPLETAR |
-| Juan David Garro Arboleda | Exploración de las tres series con su propio entorno de análisis (escala, diferencias, candidatos y validación); de ahí salieron las decisiones de λ y d que se reproducen aquí. COMPLETAR |
-| Sara Jurado Giraldo | COMPLETAR |
+| Esteban Daza Palomino | Revisión de la exploración contra el enunciado y la rúbrica; organización del repositorio de entrega con la estructura exigida; recálculo con la serie completa; ejecución y verificación de `correr-todo.R`, del informe y de las piezas propias; diapositivas y README. |
+| Juan David Garro Arboleda | Exploración de las tres series: escala, número de diferencias, candidatos y validación; de ahí salieron las decisiones de λ y d. |
+| Sara Jurado Giraldo | Revisión del trabajo y Construcción de las Diapositivas para la Presentación FINAL |
 
 ## Qué contiene el repositorio
 
